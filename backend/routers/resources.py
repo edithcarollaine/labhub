@@ -1,5 +1,6 @@
-"""Labs, equipment, reservations and dashboard stats."""
+"""Labs, equipamentos, reservas e status do dashboard."""
 
+import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
@@ -15,25 +16,29 @@ from models.schemas import (
 router = APIRouter(tags=["resources"])
 
 
-# ---------- helpers ----------
+# ---------- auxiliares ----------
 def _overlap_filter(kind: str, resource_id: str, start: str, end: str) -> dict:
-    # Times are fixed-width "YYYY-MM-DDTHH:MM" strings, so lexical comparison == chronological.
+    """Retorna um filtro do MongoDB para identificar reservas confirmadas que conflitam com o horário informado."""
+    # Os horários são strings de tamanho fixo ("YYYY-MM-DDTHH:MM"), portanto a comparação alfabética equivale cronológica.
     return {
-        "kind": kind, "resource_id": resource_id, "status": "confirmed",
-        "start": {"$lt": end}, "end": {"$gt": start},
+        "kind": kind,
+        "resource_id": resource_id,
+        "status": "confirmed",
+        "start": {"$lt": end},
+        "end": {"$gt": start},
     }
 
 
 async def _equipment_in_use(equipment_id: str, start: str, end: str) -> int:
-    """Max concurrent quantity reserved in [start, end) — sweep over overlapping reservations."""
+    """Calcula a quantidade máxima reservada simultaneamente no intervalo (start, end) percorrendo as reservas sobrepostas."""
     docs = await db.reservations.find(
         _overlap_filter("equipment", equipment_id, start, end), {"_id": 0, "start": 1, "end": 1, "quantity": 1}
     ).to_list(5000)
     events: list[tuple[str, int]] = []
-    for d in docs:
-        events.append((max(d["start"], start), d["quantity"]))
-        events.append((min(d["end"], end), -d["quantity"]))
-    events.sort(key=lambda e: (e[0], e[1]))  # releases (-) before acquisitions at the same instant
+    for doc in docs:
+        events.append((max(doc["start"], start), doc["quantity"]))
+        events.append((min(doc["end"], end), -doc["quantity"]))
+    events.sort(key=lambda event: (event[0], event[1]))  # liberações (-) antes das aquisições no mesmo instante
     cur = peak = 0
     for _, delta in events:
         cur += delta
@@ -44,6 +49,11 @@ async def _equipment_in_use(equipment_id: str, start: str, end: str) -> int:
 def _valid_range(start: str, end: str) -> None:
     if len(start) != 16 or len(end) != 16 or start[10] != "T" or end[10] != "T":
         raise HTTPException(status_code=422, detail="Formato de data/hora inválido (AAAA-MM-DDTHH:MM)")
+    try:
+        datetime.fromisoformat(start)
+        datetime.fromisoformat(end)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Data ou hora inexistente no calendário")
     if end <= start:
         raise HTTPException(status_code=422, detail="O horário de término deve ser após o início")
     if start < now_local_iso():
