@@ -1,4 +1,4 @@
-"""Auth helpers: bcrypt hashing, JWT in an httpOnly cookie, and FastAPI dependencies."""
+"""Auxiliares de autenticação: hash com bcrypt, JWT em um cookie httpOnly e dependências do FastAPI."""
 
 import os
 from datetime import datetime, timedelta, timezone
@@ -15,7 +15,7 @@ SESSION_DAYS = 7
 
 
 def institutional_user_type(email: str) -> str | None:
-    """'professor' for @PROFESSOR_DOMAIN, 'aluno' for @STUDENT_DOMAIN, None otherwise (exact domain match)."""
+    """'professor' para @PROFESSOR_DOMAIN, 'aluno' para @STUDENT_DOMAIN, None caso contrário (correspondência exata de domínio)."""
     domain = email.lower().strip().rsplit("@", 1)[-1] if "@" in email else ""
     if domain == os.environ["PROFESSOR_DOMAIN"].lower():
         return "professor"
@@ -56,7 +56,7 @@ async def get_current_user(request: Request) -> dict:
         payload = jwt.decode(token, os.environ["JWT_SECRET"], algorithms=[JWT_ALG])
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Re-read the user every request so role changes take effect immediately.
+    # Relê o usuário a cada requisição para que mudanças de permissão entrem em vigor imediatamente.
     user = await db.users.find_one({"id": payload.get("sub")}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=401, detail="Usuário não encontrado")

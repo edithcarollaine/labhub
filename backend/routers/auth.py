@@ -18,7 +18,7 @@ GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
 
 
 def _public(user: dict) -> UserPublic:
-    return UserPublic(**{k: user[k] for k in ("id", "name", "email", "role", "user_type")})
+    return UserPublic(**{key: user[key] for key in ("id", "name", "email", "role", "user_type")})
 
 
 @router.post("/google", response_model=UserPublic)
@@ -26,12 +26,12 @@ async def google_login(body: GoogleLoginIn, response: Response):
     """Valida o ID token do Google e cria nossa sessão (somente contas institucionais)."""
     try:
         async with httpx.AsyncClient(timeout=15) as http:
-            r = await http.get(GOOGLE_TOKENINFO_URL, params={"id_token": body.credential})
+            google_response = await http.get(GOOGLE_TOKENINFO_URL, params={"id_token": body.credential})
     except httpx.HTTPError:
         raise HTTPException(status_code=502, detail="Falha ao contatar o serviço de autenticação do Google")
-    if r.status_code != 200:
+    if google_response.status_code != 200:
         raise HTTPException(status_code=401, detail="Credencial do Google inválida ou expirada")
-    data = r.json()
+    data = google_response.json()
     if (
         data.get("aud") != os.environ["GOOGLE_CLIENT_ID"]
         or data.get("iss") not in GOOGLE_ISSUERS
@@ -68,7 +68,7 @@ async def google_login(body: GoogleLoginIn, response: Response):
 
 @router.post("/login", response_model=UserPublic)
 async def admin_login(body: LoginIn, response: Response):
-    """Password login is reserved for administrators; everyone else uses the institutional login."""
+    """O login com senha é reservado para administradores; todos os outros devem usar o login institucional."""
     email = body.email.lower().strip()
     user = await db.users.find_one({"email": email})
     if not user or user.get("role") != "admin" or not user.get("password_hash"):

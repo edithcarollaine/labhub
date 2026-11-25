@@ -1,4 +1,4 @@
-"""In-app notifications for reservation cancellations."""
+"""Notificações no aplicativo para cancelamentos de reservas."""
 
 import uuid
 from datetime import datetime, timezone
@@ -13,13 +13,13 @@ def _fmt(iso: str) -> str:
 
 
 async def notify_cancellation(reservation: dict, reason: str) -> None:
-    what = "laboratório" if reservation["kind"] == "lab" else "equipamento"
+    resource_label = "laboratório" if reservation["kind"] == "lab" else "equipamento"
     await db.notifications.insert_one({
         "id": str(uuid.uuid4()),
         "user_id": reservation["user_id"],
         "reservation_id": reservation["id"],
         "title": f"Reserva cancelada: {reservation['resource_name']}",
-        "message": f"Sua reserva de {what} para {_fmt(reservation['start'])} – {_fmt(reservation['end'])} "
+        "message": f"Sua reserva de {resource_label} para {_fmt(reservation['start'])} – {_fmt(reservation['end'])} "
                    f"foi cancelada pelo administrador.",
         "reason": reason,
         "read": False,
@@ -28,13 +28,13 @@ async def notify_cancellation(reservation: dict, reason: str) -> None:
 
 
 async def cancel_resource_reservations(kind: str, resource_id: str, reason: str) -> None:
-    """Cancel every confirmed reservation of a removed resource; notify owners of the ones not yet finished."""
+    """Cancela todas as reservas confirmadas de um recurso removido; notifica os responsáveis pelas reservas que ainda não terminaram."""
     now = now_local_iso()
-    q = {"kind": kind, "resource_id": resource_id, "status": "confirmed"}
-    docs = await db.reservations.find(q, {"_id": 0}).to_list(5000)
+    query = {"kind": kind, "resource_id": resource_id, "status": "confirmed"}
+    docs = await db.reservations.find(query, {"_id": 0}).to_list(5000)
     await db.reservations.update_many(
-        q, {"$set": {"status": "cancelled", "cancel_reason": reason, "cancelled_by": "admin"}}
+        query, {"$set": {"status": "cancelled", "cancel_reason": reason, "cancelled_by": "admin"}}
     )
-    for d in docs:
-        if d["end"] > now:
-            await notify_cancellation(d, reason)
+    for doc in docs:
+        if doc["end"] > now:
+            await notify_cancellation(doc, reason)

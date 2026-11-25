@@ -1,3 +1,5 @@
+"""Define o formato exato dos dados que entram pelas rotas da API."""
+
 import uuid
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -18,7 +20,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# ---------- Users / auth ----------
+# ---------- Usuários / auth ----------
 class UserPublic(BaseModel):
     id: str
     name: str
@@ -52,7 +54,7 @@ class Lab(LabIn):
     in_use_now: bool = False
 
 
-# ---------- Equipment ----------
+# ---------- Equipamentos ----------
 class EquipmentIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     category: str = Field(min_length=1, max_length=60)
@@ -72,7 +74,7 @@ class AvailabilityOut(BaseModel):
     total: int
 
 
-# ---------- Reservations ----------
+# ---------- Reservas ----------
 class ReservationIn(BaseModel):
     kind: ReservationKind
     resource_id: str
@@ -115,7 +117,7 @@ class Notification(BaseModel):
     created_at: datetime
 
 
-# ---------- Stats ----------
+# ---------- Status ----------
 class StatsOut(BaseModel):
     total_labs: int
     total_computers: int
