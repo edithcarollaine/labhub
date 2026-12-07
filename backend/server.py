@@ -1,5 +1,4 @@
 import asyncio
-import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
@@ -12,12 +11,14 @@ from typing import List
 import uuid
 from datetime import datetime
 
+from routers.auth import router as auth_router  # noqa: E402
+from routers.resources import router as resources_router  # noqa: E402
+from routers.notifications import router as notifications_router  # noqa: E402
+# MongoDB connection
+from lib.db import client, db, ensure_indexes
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-from lib.db import client, db, ensure_indexes
 
 
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
@@ -34,7 +35,6 @@ app = FastAPI(lifespan=lifespan)
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
 # Define Models
 class StatusCheck(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -47,7 +47,7 @@ class StatusCheckCreate(BaseModel):
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "API is running"}
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
@@ -60,10 +60,6 @@ async def create_status_check(input: StatusCheckCreate):
 async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
-
-from routers.auth import router as auth_router  # noqa: E402
-from routers.resources import router as resources_router  # noqa: E402
-from routers.notifications import router as notifications_router  # noqa: E402
 
 api_router.include_router(auth_router)
 api_router.include_router(resources_router)
