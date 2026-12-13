@@ -12,13 +12,6 @@ Web system for booking laboratories and renting hardware equipment, with institu
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
 
-<!-- Add screenshots here, for example:
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="45%">
-  <img src="docs/screenshots/lab-schedule.png" alt="Lab weekly schedule" width="45%">
-</p>
--->
-
 ## Why LabHub
 
 At UFPA Tucuruí, booking a computer lab depended on a shared calendar, and borrowing hardware depended on a paper loan book and contacting the professor in charge. LabHub, developed as my undergraduate thesis (TCC) in Computer Engineering, brings both into a single web system with institutional login.
