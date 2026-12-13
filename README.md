@@ -3,6 +3,49 @@
 Web system for booking laboratories and renting hardware equipment, with institutional login via Google
 (professors @ufpa.br, students @tucurui.ufpa.br) and administrator access by e-mail and password.
 
+> 🇧🇷 Leia em português: [LEIA-ME.md](LEIA-ME.md)
+
+![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
+
+<!-- Add screenshots here, for example:
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="45%">
+  <img src="docs/screenshots/lab-schedule.png" alt="Lab weekly schedule" width="45%">
+</p>
+-->
+
+## Why LabHub
+
+At UFPA Tucuruí, booking a computer lab depended on a shared calendar, and borrowing hardware depended on a paper loan book and contacting the professor in charge. LabHub, developed as my undergraduate thesis (TCC) in Computer Engineering, brings both into a single web system with institutional login.
+
+## Features
+
+- **Institutional Google login**: professors (`@ufpa.br`) and students (`@tucurui.ufpa.br`), with the profile set by the e-mail domain
+- **Lab booking** on a weekly schedule (Mon–Sun, 7am–10pm), with automatic blocking of overlapping reservations
+- **Equipment rental** with availability calculated from the peak of simultaneous loans in the requested period
+- **Admin panel** to manage labs, equipment and reservations; cancelling someone else's booking requires a reason
+- **In-app notifications** when a reservation is cancelled
+- Session stored as a JWT in an httpOnly cookie
+
+## Architecture
+
+```
+frontend/   React + TypeScript + Vite + Tailwind (shadcn/ui), TanStack Query
+backend/    FastAPI REST API (routers, models, lib), MongoDB
+docs/       SPEC.md: business rules, data model and API reference
+```
+
+The full specification is in [docs/SPEC.md](docs/SPEC.md).
+
+---
+
+# Running locally
+
 ## Prerequisites
 
 - Python 3.11+
@@ -106,4 +149,17 @@ yarn dev                      # http://localhost:3000 (/api calls are proxied to
 - **Google "origin_mismatch" error:** the origin `http://localhost:3000` must be listed under "Authorized
   JavaScript origins" in the Google Cloud Console.
 - **500 error when signing in with Google:** `GOOGLE_CLIENT_ID` is missing from `backend/.env`.
-- **`seed.py` asks for ADMIN_EMAIL and ADMIN_PASSWORD:** set both variables in
+- **`seed.py` asks for ADMIN_EMAIL and ADMIN_PASSWORD:** set both variables in `backend/.env`.
+- **MongoDB connection refused:** make sure MongoDB is running and that `MONGO_URL` is correct.
+
+## Before deploying
+
+- Set `CORS_ORIGINS` to the real origins, without using `*`.
+- Use strong, unique values for `JWT_SECRET` and `ADMIN_PASSWORD`.
+- Enable the secure cookie and serve everything over HTTPS.
+- Register the production domain under "Authorized JavaScript origins" in the Google Cloud Console.
+- Never commit the `.env` files.
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE).
